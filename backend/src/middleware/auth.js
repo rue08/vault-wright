@@ -1,5 +1,5 @@
 const { verifyFirebaseIdToken } = require('../firebaseAuth');
-const { pool } = require('../db');
+const authRepository = require('../repositories/auth.repositories');
 
 // Verifies the Bearer idToken, looks up the corresponding users row by firebase_uid, and
 // attaches req.userId. Rejects if /auth/firebase/login was never called for this user (no
@@ -20,19 +20,16 @@ async function requireAuth(req, res, next) {
   }
 
   try {
-    const { rows } = await pool.query(
-      'SELECT id, is_active FROM users WHERE firebase_uid = $1',
-      [decoded.sub]
-    );
+    const user = await authRepository.findByFirebaseUid(decoded.sub);
 
-    if (rows.length === 0) {
+    if (!user) {
       return res.status(403).json({ error: 'No account on file for this user' });
     }
-    if (!rows[0].is_active) {
+    if (!user.is_active) {
       return res.status(403).json({ error: 'Account disabled' });
     }
 
-    req.userId = rows[0].id;
+    req.userId = user.id;
     req.firebaseUid = decoded.sub;
     next();
   } catch (err) {

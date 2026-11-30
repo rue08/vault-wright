@@ -1,9 +1,9 @@
 require('dotenv').config();
 
 const express = require('express');
-const authRoutes = require('./routes/auth');
-const fileRoutes = require('./routes/files');
-const docsRoutes = require('./routes/docs');
+const authRoutes = require('./routes/auth.route');
+const fileRoutes = require('./routes/files.route');
+const docsRoutes = require('./routes/docs.route');
 
 const app = express();
 app.use(express.json({ limit: '25mb' })); // file content is stored/transferred as JSON text
