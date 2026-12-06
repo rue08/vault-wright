@@ -1106,11 +1106,21 @@ void MainWindow::on_actionUpload_triggered()
         }
         on_actionSave_triggered();
 
+        // on_actionSave_triggered() returns void, so the only way to tell
+        // whether the save actually happened is whether the tab ended up with
+        // a path that exists on disk. If the user cancelled the Save dialog
+        // (or the file was empty / the write failed on a never-saved tab),
+        // there's nothing to upload -- bail out instead of sending an empty
+        // filename to the backend.
+        QString savedPath = curr -> property("filePath").toString();
+        if (savedPath.isEmpty() || !QFileInfo::exists(savedPath))
+            return;
+
         // This tab isn't tracked as a cloud file (isCloudFile branch above
         // handles that case), so its name might coincidentally match an
         // unrelated cloud file -- cloud files are keyed on filename alone,
         // server-side, so uploading here would silently overwrite it.
-        QString fileName = QFileInfo(curr -> property("filePath").toString()).fileName();
+        QString fileName = QFileInfo(savedPath).fileName();
         if (cloudFileExists(fileName))
         {
             QMessageBox::StandardButton choice = QMessageBox::question(this, "File Already Exists",
@@ -1121,7 +1131,7 @@ void MainWindow::on_actionUpload_triggered()
                 return;
         }
 
-        storage -> uploadFile(curr -> toPlainText().toUtf8(), curr -> property("filePath").toString());
+        storage -> uploadFile(curr -> toPlainText().toUtf8(), savedPath);
         return;
     }
 
